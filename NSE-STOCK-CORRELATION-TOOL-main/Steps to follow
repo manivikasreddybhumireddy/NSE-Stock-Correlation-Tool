@@ -1,0 +1,155 @@
+Here’s a complete guide to run your Streamlit-based stock correlation visualization tool with `yfinance`. Follow each step carefully to ensure successful execution.
+
+### Step 1: Set Up Your Project Environment
+
+1. **Create a Project Folder**:
+   - Make a new folder for your project, e.g., `NSE_Stock_Correlation_Tool`.
+   
+2. **Navigate to the Project Folder**:
+   Open a terminal (Command Prompt, PowerShell, or Terminal) and navigate to your project folder:
+   ```bash
+   cd path/to/NSE_Stock_Correlation_Tool
+   ```
+
+3. **Create and Activate a Virtual Environment** (Optional but recommended):
+   ```bash
+   python -m venv venv
+   ```
+
+   - **Activate the Virtual Environment**:
+     - **Windows**: `venv\Scripts\activate`
+     - **Mac/Linux**: `source venv/bin/activate`
+
+4. **Create a `requirements.txt` File**:
+   In your project folder, create a `requirements.txt` file with the following content:
+
+   ```plaintext
+   streamlit==1.25.0
+   yfinance==0.2.31
+   pandas==1.5.3
+   seaborn==0.12.2
+   matplotlib==3.7.2
+   ```
+
+5. **Install Required Packages**:
+   Use the following command to install all dependencies from `requirements.txt`:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+### Step 2: Write the Code in `app.py`
+
+In the project folder, create a file named `app.py` and add the following code:
+
+```python
+import yfinance as yf
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+import streamlit as st
+
+# Set Streamlit page configuration
+st.set_page_config(page_title="NSE Stock Correlation Tool", layout="wide")
+
+# Fetch historical stock data
+def fetch_data(tickers, start_date, end_date):
+    data = yf.download(tickers, start=start_date, end=end_date)
+    return data['Adj Close']
+
+# Calculate returns
+def calculate_returns(data):
+    returns = data.pct_change().dropna()
+    return returns
+
+# Calculate correlation matrix
+def calculate_correlation(returns):
+    correlation_matrix = returns.corr()
+    return correlation_matrix
+
+# Plot correlation matrix
+def plot_correlation_matrix(correlation_matrix):
+    plt.figure(figsize=(12, 10))
+    sns.heatmap(correlation_matrix, annot=True, fmt=".2f", cmap='coolwarm', square=True)
+    plt.title('Stock Correlation Matrix')
+    st.pyplot(plt)  # Display the plot in Streamlit
+
+# Find highly correlated pairs
+def find_highly_correlated_pairs(correlation_matrix, threshold=0.8):
+    correlated_pairs = []
+    for stock in correlation_matrix.columns:
+        for other_stock in correlation_matrix.columns:
+            if stock != other_stock and correlation_matrix[stock][other_stock] >= threshold:
+                correlated_pairs.append((stock, other_stock, correlation_matrix[stock][other_stock]))
+    return correlated_pairs
+
+# Streamlit app layout
+st.title("NSE Stock Correlation Matrix Tool")
+st.write("Analyze stock correlations and identify highly correlated pairs for better hedging decisions.")
+
+# User inputs
+tickers_input = st.text_input("Enter stock tickers (comma-separated):", "RELIANCE.NS, TCS.NS, INFY.NS, HDFCBANK.NS, SBIN.NS")
+start_date = st.date_input("Start Date", pd.to_datetime("2023-01-01"))
+end_date = st.date_input("End Date", pd.to_datetime("2024-01-01"))
+correlation_threshold = st.slider("Correlation Threshold", 0.0, 1.0, 0.8)
+
+# Process user inputs
+tickers = [ticker.strip() for ticker in tickers_input.split(",")]
+
+# Fetch and process data when "Analyze" button is clicked
+if st.button("Analyze"):
+    # Fetch stock data
+    stock_data = fetch_data(tickers, start_date, end_date)
+    
+    # Calculate returns
+    stock_returns = calculate_returns(stock_data)
+    
+    # Calculate correlation matrix
+    correlation_matrix = calculate_correlation(stock_returns)
+    
+    # Display the correlation matrix
+    st.subheader("Correlation Matrix")
+    st.write(correlation_matrix)
+    
+    # Plot the correlation matrix heatmap
+    st.subheader("Correlation Matrix Heatmap")
+    plot_correlation_matrix(correlation_matrix)
+    
+    # Display highly correlated pairs
+    st.subheader("Highly Correlated Stock Pairs")
+    highly_correlated_pairs = find_highly_correlated_pairs(correlation_matrix, threshold=correlation_threshold)
+    for pair in highly_correlated_pairs:
+        st.write(f"{pair[0]} and {pair[1]} with correlation: {pair[2]:.2f}")
+```
+
+### Step 3: Run the Streamlit Application
+
+1. **Start the Streamlit App**:
+   From the terminal in the project directory, run:
+
+   ```bash
+   streamlit run app.py
+   ```
+
+2. **Access the App in Your Browser**:
+   After running the above command, Streamlit will provide a local URL, usually `http://localhost:8501`. Open this link in your browser to access the app.
+
+### Step 4: Use the Application
+
+1. **Input Stock Tickers**: In the "Enter stock tickers" field, enter NSE stock tickers, separated by commas (e.g., `RELIANCE.NS, TCS.NS, INFY.NS`).
+2. **Select Date Range**: Choose the start and end dates for the analysis.
+3. **Set Correlation Threshold**: Adjust the correlation threshold slider to define the minimum correlation for "highly correlated" pairs.
+4. **Click "Analyze"**: The app will:
+   - Fetch the data from Yahoo Finance.
+   - Display the correlation matrix as a table.
+   - Show a heatmap of the correlations.
+   - List the pairs of stocks with correlations above the threshold.
+
+### Expected Output
+
+The output includes:
+1. **Correlation Matrix**: A table showing the correlation coefficients between the selected stocks.
+2. **Heatmap**: A heatmap visualization of the correlation matrix.
+3. **Highly Correlated Pairs**: A list of stock pairs with correlations above the specified threshold.
+
+That’s it! Following these steps should allow you to run your Streamlit app successfully. Let me know if you encounter any issues along the way!
